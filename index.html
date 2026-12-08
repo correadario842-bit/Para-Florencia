@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tengo una pregunta para ti</title>
+<meta name="claude:search" content="Invitación interactiva a una cita. Se responde sí o no, con un botón de no que se queda quieto, y luego se elige comida, lugar, día en un calendario mensual y hora. Tonos rosados y rojos, estilo de las invitaciones virales.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffd9e2;--ink:#5a0f2a;--red:#d6204e;--paper:#fff7f9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2b0a17;--ink:#ffdbe5;--red:#e83e69;--paper:#43142a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#2b0a17;--ink:#ffdbe5;--red:#e83e69;--paper:#43142a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Fredoka,system-ui,sans-serif;display:grid;place-items:center;text-align:center;overflow-x:hidden;min-height:100vh}
+main{width:100%;max-width:420px;padding:24px;position:relative;z-index:1}
+#no{transition:left .2s,top .2s}
+#rotura{position:fixed;inset:0;z-index:0;pointer-events:none;background:#1a0309;opacity:0;transition:opacity .3s;--g:0px}
+#rotura.on{opacity:1}
+#rotura div{position:absolute;inset:0;background:var(--bg);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#rotura .izq{clip-path:polygon(0 0,52% 0,48% 12%,53% 25%,47% 38%,52% 50%,46% 62%,53% 75%,48% 88%,51% 100%,0 100%);transform:translateX(calc(var(--g)*-1))}
+#rotura .der{clip-path:polygon(52% 0,100% 0,100% 100%,51% 100%,48% 88%,53% 75%,46% 62%,52% 50%,47% 38%,53% 25%,48% 12%);transform:translateX(var(--g))}
+#corazon{position:fixed;left:50%;top:50%;z-index:3;font-size:6rem;opacity:0;pointer-events:none;transform:translate(-50%,-50%)}
+#corazon.pop{animation:pop .9s ease-out}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){#no,#rotura div,#rotura{transition:none}#corazon.pop{animation:none}}
+section{display:none}section.on{display:block}
+.big{font-size:5rem;line-height:1.2}
+h1{font-size:2.1rem;margin:12px 0 28px}
+button,input{font:inherit;font-size:1.1rem;border-radius:99px;border:2px solid var(--red);padding:12px 26px;background:var(--paper);color:var(--ink)}
+button{cursor:pointer;margin:6px}
+button.main,button.sel{background:var(--red);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+label{display:block;margin:14px 0}
+input{display:block;width:100%;margin-top:6px}
+#msg{background:var(--paper);padding:18px;border-radius:18px;user-select:all}
+table{width:100%;border-collapse:collapse;background:var(--paper);text-align:left}th,td{padding:10px;border-bottom:1px solid var(--red)}
+#enviar{color:inherit;font-weight:600;font-size:1.2rem}
+#lugares button{display:block;width:100%;margin:6px 0;text-align:left;border-radius:18px;padding:12px 18px}
+#lugares button[hidden]{display:none}
+.cal{background:var(--paper);border:2px solid var(--red);border-radius:22px;padding:12px;margin:14px 0}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-h strong{font-size:1.2rem;font-weight:600}
+.cal-h button{margin:0;width:42px;height:42px;padding:0;line-height:1}
+.cal-h button:disabled{opacity:.3;cursor:default}
+.cal-s,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-s span{font-weight:600;padding:4px 0}
+.cal-g button{width:100%;aspect-ratio:1;padding:0;margin:0;border:2px solid transparent;background:transparent;border-radius:50%;font-size:1rem}
+.cal-g button.hoy{border-color:var(--red)}
+.cal-g button.sel{background:var(--red);color:#fff}
+.cal-g button:disabled{opacity:.3;cursor:default}
+</style>
+</head>
+<body>
+<div id="rotura" aria-hidden="true"><div class="izq"></div><div class="der"></div></div>
+<div id="corazon" aria-hidden="true">💔</div>
+<main>
+<p id="paso" hidden></p>
+<section class="on" id="s1">
+  <p>Una pequeña pregunta</p>
+  <h1>¿Quieres salir conmigo, Flo?</h1>
+  <p>Tengo un plan. Solo falta que digas que sí.</p>
+  <button class="main" id="si">Sí, salgamos</button><button id="no">No</button>
+</section>
+<section id="s5">
+  <h1>¿Tienes algún lugar en mente?</h1>
+  <input type="search" id="otro" aria-label="Buscar lugar o comuna" placeholder="Busca un lugar o comuna">
+  <div id="lugares"></div>
+  <p><a id="mapa" target="_blank" rel="noopener" style="color:inherit">Buscar en Google Maps</a></p>
+  <button class="main" id="usar">Elegir este lugar</button><button id="tu">Elige tú</button>
+</section>
+<section id="s2">
+  <h1>¿Cuándo?</h1>
+  <p>Elige el día y la hora que quieras.</p>
+  <div class="cal" aria-label="Calendario">
+    <div class="cal-h">
+      <button type="button" id="ant" aria-label="Mes anterior">‹</button>
+      <strong id="mes" aria-live="polite"></strong>
+      <button type="button" id="sgt" aria-label="Mes siguiente">›</button>
+    </div>
+    <div class="cal-s" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+    <div class="cal-g" id="dias"></div>
+  </div>
+  <div id="horas"><button data-h="13:30">Almuerzo 13:30</button><button data-h="18:00">Once 18:00</button><button data-h="20:30">Cena 20:30</button></div>
+  <label>O elige otra hora<input type="time" id="hora"></label>
+  <button class="main" id="sig">Confirmar la cita</button>
+  <p id="err" role="alert"></p>
+</section>
+<section id="s3">
+  <h1>¿Qué se te antoja?</h1>
+  <p>Tú eliges, yo me encargo del resto.</p>
+  <button data-k="Hamburguesas">🍔 Hamburguesas</button><button data-k="Pizza">🍕 Pizza</button><button data-k="Sushi">🍣 Sushi</button><button data-k="Mexicana">🌮 Mexicana</button><button data-k="Asiática">🍜 Asiática</button><button data-k="Italiana">🍝 Italiana</button><button data-k="Vegana">🥗 Vegana</button><button data-k="Parrilla">🥩 Parrilla</button><button data-k="Sorpréndeme">🎲 Sorpréndeme</button>
+</section>
+<section id="s4">
+  <h1>Último paso</h1>
+  <p>Déjame tu correo para la confirmación.</p>
+  <label>Tu correo:<input type="email" id="correo" autocomplete="email"></label>
+  <table><tbody>
+    <tr><th>Comida</th><td id="tc"></td></tr><tr><th>Lugar</th><td id="tl"></td></tr>
+    <tr><th>Fecha</th><td id="tf"></td></tr><tr><th>Hora</th><td id="th"></td></tr>
+  </tbody></table>
+  <p id="msg" hidden></p>
+  <p><a id="enviar" href="#">Enviar confirmación por correo</a></p>
+  <button id="copiar">Copiar respuesta</button>
+  <p id="ok" role="status">Se abrirá tu app de correo: solo toca enviar.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const PASOS={s3:1,s5:2,s2:3,s4:4};
+const ir=id=>{document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));$('paso').hidden=!PASOS[id];$('paso').textContent='Paso '+PASOS[id]+' de 4'};
+
+/* Botón No: escapa todo el tiempo y cada huida rompe el fondo un poco más, como un corazón roto */
+let n=0,ult=0;
+const frases=['¿Segura?','¿Segurísima?','Piénsalo bien','Casi me atrapas','Ese botón no sirve','Di que sí'];
+const rotura=$('rotura'),corazon=$('corazon');
+function romper(){
+  rotura.classList.add('on');
+  rotura.style.setProperty('--g',Math.min(n*7,70)+'px');
+  corazon.classList.remove('pop');void corazon.offsetWidth;corazon.classList.add('pop');
+}
+function huir(e){
+  e.preventDefault();
+  if(Date.now()-ult<250)return;
+  ult=Date.now();
+  const b=$('no');
+  b.textContent=frases[n%frases.length];n++;
+  document.body.appendChild(b);
+  b.style.position='fixed';b.style.margin=0;b.style.zIndex=2;
+  b.style.left=16+Math.random()*Math.max(0,innerWidth-b.offsetWidth-32)+'px';
+  b.style.top=60+Math.random()*Math.max(0,innerHeight-b.offsetHeight-120)+'px';
+  $('si').style.fontSize=Math.min(1.1+n*.18,2.8)+'rem';
+  romper();
+}
+['pointerenter','pointerdown','click'].forEach(t=>$('no').addEventListener(t,huir));
+document.addEventListener('pointermove',e=>{
+  const b=$('no');
+  if(b.style.display==='none')return;
+  const r=b.getBoundingClientRect();
+  if(Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))<90)huir(e);
+});
+$('si').onclick=()=>{
+  $('no').style.display='none';
+  rotura.style.setProperty('--g','0px');
+  setTimeout(()=>rotura.classList.remove('on'),400);
+  ir('s3');
+};
+
+/* Lugares por comida */
+const P='Providencia',V='Vitacura',S='Santiago Centro',C='Las Condes',N='Ñuñoa';
+const E={'Hamburguesas':'🍔','Pizza':'🍕','Sushi':'🍣','Mexicana':'🌮','Asiática':'🍜','Italiana':'🍝','Vegana':'🥗','Parrilla':'🥩'};
+const L={
+'Hamburguesas':[['La Burguesía',P],['El Templo del Smash',S],['Honor Burgers',S],['Fuente Alemana',S],['Ciudad Vieja',P]],
+'Pizza':[['Allería',P],['Raffaella',C],['Brunapoli',V],['400 Pizzería',P],['Davvero Pizzería',N],['ST Giovanni\'s',C],['Capri','Lo Barnechea'],['Domani',P]],
+'Sushi':[['Shinsei',V],['Naoki',V],['Mikan Sushi',S],['Do Sushi',P],['Karai by Mitsuharu',C],['Matsuri',C]],
+'Mexicana':[['Jerónimo',V],['Mariachi Loco',P],['Envy-Taco',P],['Los Cuates',P],['Catrina',V],['Punto MX',V],['Tlayollis','Bellavista']],
+'Asiática':[['Soho Thai',S],['Danubio Azul',C],['Restaurant Japón',P],['Karai by Mitsuharu',C]],
+'Italiana':[['Piegari',V],['Capogrossi',V],['Baco',N],['Pizzería Italia',P]],
+'Vegana':[['Sapiens',P],['Quínoa',V],['Vegansté',P],['El Huerto',P],['TaoVeg',S],['El Vegan',P]],
+'Parrilla':[['Cuerovaca',V],['Mu Grill',P],['Valerio Parrilladas',N],['Parrilla Libre Buenos Aires',S]]
+};
+const limpio=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+document.querySelectorAll('#horas button').forEach(b=>b.onclick=()=>{$('hora').value=b.dataset.h;document.querySelectorAll('#horas button').forEach(o=>o.classList.toggle('sel',o===b))});
+$('hora').oninput=()=>document.querySelectorAll('#horas button').forEach(o=>o.classList.toggle('sel',o.dataset.h===$('hora').value));
+let comida='',clave='',lugar='';
+const elegir=x=>{lugar=x;ir('s2')};
+$('usar').onclick=()=>{const v=$('otro').value.trim();if(v)elegir(v);else $('otro').focus()};
+$('tu').onclick=()=>elegir('lo eliges tú');
+$('otro').oninput=()=>{const q=limpio($('otro').value);[...$('lugares').children].forEach(o=>o.hidden=!limpio(o.textContent).includes(q));$('mapa').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(($('otro').value||clave)+' Santiago Chile')};
+
+/* Calendario mensual completo */
+const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const hoy=new Date();hoy.setHours(0,0,0,0);
+const mesHoy=new Date(hoy.getFullYear(),hoy.getMonth(),1);
+let vista=new Date(mesHoy);
+let fecha='';
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function calendario(){
+  $('mes').textContent=MESES[vista.getMonth()]+' '+vista.getFullYear();
+  $('ant').disabled=vista<=mesHoy;
+  const g=$('dias');g.replaceChildren();
+  const vacios=(vista.getDay()+6)%7;
+  for(let i=0;i<vacios;i++)g.appendChild(document.createElement('span'));
+  const total=new Date(vista.getFullYear(),vista.getMonth()+1,0).getDate();
+  for(let d=1;d<=total;d++){
+    const f=new Date(vista.getFullYear(),vista.getMonth(),d);
+    const b=document.createElement('button');
+    b.type='button';b.textContent=d;
+    b.setAttribute('aria-label',d+' de '+MESES[vista.getMonth()]);
+    b.disabled=f<hoy;
+    const sel=iso(f)===fecha;
+    b.setAttribute('aria-pressed',sel);
+    if(sel)b.classList.add('sel');
+    if(+f===+hoy)b.classList.add('hoy');
+    b.onclick=()=>{fecha=iso(f);calendario()};
+    g.appendChild(b);
+  }
+}
+$('ant').onclick=()=>{vista=new Date(vista.getFullYear(),vista.getMonth()-1,1);calendario()};
+$('sgt').onclick=()=>{vista=new Date(vista.getFullYear(),vista.getMonth()+1,1);calendario()};
+calendario();
+
+$('sig').onclick=()=>{
+  if(!fecha||!$('hora').value){$('err').textContent='Elige el día y la hora para seguir.';return}
+  $('err').textContent='';
+  const f=fecha.split('-').reverse().join('/');
+  $('tc').textContent=comida;$('tl').textContent=lugar;$('tf').textContent=f;$('th').textContent=$('hora').value;
+  $('msg').textContent=`Confirmación de nuestra cita. Comida: ${comida}. Lugar: ${lugar}. Fecha: ${f}. Hora: ${$('hora').value}.`;
+  ir('s4');
+};
+document.querySelectorAll('#s3 button').forEach(b=>b.onclick=()=>{
+  comida=b.textContent;clave=b.dataset.k;
+  const lista=L[clave];
+  if(!lista){elegir('sorpresa');return}
+  $('lugares').replaceChildren(...lista.map(([x,c])=>{const o=document.createElement('button');o.textContent=E[clave]+' '+x+' ('+c+')';o.onclick=()=>elegir(x+', '+c);return o}));
+  $('otro').value='';$('otro').oninput();
+  ir('s5');
+});
+$('enviar').onclick=e=>{
+  const c=$('correo');
+  if(!c.value||!c.checkValidity()){e.preventDefault();$('ok').textContent='Escribe un correo válido.';return}
+  $('enviar').href='mailto:'+encodeURIComponent(c.value)+'?subject='+encodeURIComponent('Nuestra cita')+'&body='+encodeURIComponent($('msg').textContent);
+};
+$('copiar').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('msg').textContent);$('msg').hidden=false;$('ok').textContent='Copiada. Ahora pégala en nuestro chat '}
+  catch{$('msg').hidden=false;$('ok').textContent='Mantén presionado el mensaje para copiarlo.'}
+};
+</script>
+</body>
+</html>
